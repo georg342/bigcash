@@ -1,0 +1,6 @@
+# Global Rate Limit & Token Economy Rules (.clinerules)
+
+- **Gemini TPM Limit:** The Gemini API has a hard input limit of 250,000 tokens per minute (TPM).
+- **Pacing & Throttling:** Before reading multiple large files, running heavy commands, or if context size grows large, pause execution by inserting `sleep 60` or `Start-Sleep -Seconds 60` in commands.
+- **HTTP 429 Quota Exceeded:** If a 429 Too Many Requests error occurs, wait 60 seconds before retrying.
+- **Extreme Token Economy:** Use the **Ponytail** and **RTK (Rush Token Killer)** methodologies. Never read an entire file if grep / pattern searches can locate specific lines. Always prefer surgical, small block replacements over rewriting entire files.

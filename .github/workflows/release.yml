@@ -1,0 +1,56 @@
+name: Build and Release BigCash (v1.0.1)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :core:parsing:test --no-daemon
+
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: app/build/outputs/apk/release/app-release.apk
+          name: BigCash v1.0.1
+          body: |
+            ## BigCash v1.0.1 Release
+            - UI/UX layout and Glassmorphism refinements.
+            - Fixed transaction amount wrapping on dashboard stat tiles.
+            - Improved parsing rule fallbacks and clean merchant/card subtitles.
+            - Compact date formatting ("Hoje, HH:mm" / "dd MMM, HH:mm").
+            - Bottom navigation blur/opacity fix and proper list scroll padding.
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

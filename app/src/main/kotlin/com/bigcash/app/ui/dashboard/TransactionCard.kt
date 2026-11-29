@@ -48,6 +48,9 @@ fun TransactionCard(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -57,12 +60,28 @@ fun TransactionCard(
             )
         }
 
-        Text(
-            text = transaction.description
+        val subtitleText = remember(transaction) {
+            val desc = transaction.description?.trim()
+            val amountStr = Formatters.signedMoney(transaction.amountMinor, transaction.type, transaction.currency)
+            val cleanDesc = desc?.let { d ->
+                if (d.contains(amountStr) || d.length > 50 || d.lowercase().contains("aprovada") || d.lowercase().contains("compra de")) {
+                    null
+                } else {
+                    d
+                }
+            }
+            cleanDesc
                 ?: transaction.counterparty
-                ?: Formatters.methodLabel(transaction.method),
+                ?: transaction.cardLastDigits?.let { "Cartão final $it" }
+                ?: Formatters.methodLabel(transaction.method)
+        }
+
+        Text(
+            text = subtitleText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
         )
 

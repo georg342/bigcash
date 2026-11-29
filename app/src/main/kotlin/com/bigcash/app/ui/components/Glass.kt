@@ -124,8 +124,8 @@ fun GlassSurface(
 ) {
     val tokens = LocalGlassTokens.current
     val haptics = LocalHapticFeedback.current
-    val fillTop = if (tokens.isDark) 0.12f else 0.72f
-    val fillBottom = if (tokens.isDark) 0.04f else 0.42f
+    val fillTop = if (tokens.isDark) 0.18f else 0.85f
+    val fillBottom = if (tokens.isDark) 0.08f else 0.55f
 
     val clickModifier = remember(onClick) {
         if (onClick == null) {

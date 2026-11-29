@@ -69,16 +69,22 @@ fun BigCashRoot(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize()) {
+            val bottomPadding = padding.calculateBottomPadding() + 100.dp
             when (tab) {
                 AppTab.DASHBOARD -> DashboardScreen(
                     modifier = Modifier.padding(top = 0.dp),
-                    contentPadding = padding,
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        bottom = bottomPadding,
+                    ),
                 )
 
-                AppTab.CALIBRATION -> CalibrationScreen(contentPadding = padding)
-                AppTab.SUMMARY -> SummaryScreen(contentPadding = padding)
+                AppTab.CALIBRATION -> CalibrationScreen(contentPadding = PaddingValues(bottom = bottomPadding))
+                AppTab.SUMMARY -> SummaryScreen(contentPadding = PaddingValues(bottom = bottomPadding))
                 AppTab.SETTINGS -> SettingsScreen(
-                    contentPadding = padding,
+                    contentPadding = PaddingValues(bottom = bottomPadding),
                     onReplayOnboarding = onReplayOnboarding,
                 )
             }
@@ -90,18 +96,21 @@ fun BigCashRoot(
 private fun GlassBottomBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
     val tokens = LocalGlassTokens.current
     val haptics = LocalHapticFeedback.current
+    val barBackground = if (tokens.isDark) {
+        androidx.compose.ui.graphics.Color(0xEE141416)
+    } else {
+        androidx.compose.ui.graphics.Color(0xEEF5F5F7)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(
-                        tokens.surfaceTint.copy(alpha = if (tokens.isDark) 0.16f else 0.85f),
-                        tokens.surfaceTint.copy(alpha = if (tokens.isDark) 0.08f else 0.6f),
-                    ),
-                ),
+            .background(barBackground)
+            .border(
+                1.dp,
+                tokens.borderColor.copy(alpha = 0.9f),
+                RoundedCornerShape(28.dp),
             )
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,

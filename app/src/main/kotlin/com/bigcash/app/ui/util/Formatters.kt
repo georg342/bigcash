@@ -33,9 +33,19 @@ object Formatters {
         return "$prefix${money(minor, currency)}"
     }
 
-    fun dateTime(epochMillis: Long): String = dateTimeFormatter.format(
-        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()),
-    )
+    fun dateTime(epochMillis: Long): String {
+        val zdt = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
+        val now = java.time.ZonedDateTime.now(ZoneId.systemDefault())
+        val timeStr = DateTimeFormatter.ofPattern("HH:mm", locale).format(zdt)
+        return if (zdt.toLocalDate() == now.toLocalDate()) {
+            "Hoje, $timeStr"
+        } else if (zdt.year == now.year) {
+            val dateStr = DateTimeFormatter.ofPattern("dd MMM", locale).format(zdt)
+            "$dateStr, $timeStr"
+        } else {
+            dateTimeFormatter.format(zdt)
+        }
+    }
 
     fun day(epochMillis: Long): String = DateTimeFormatter.ofPattern("EEEE, dd MMM", locale)
         .format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()))

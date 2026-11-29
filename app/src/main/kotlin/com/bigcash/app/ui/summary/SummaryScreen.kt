@@ -60,7 +60,7 @@ fun SummaryScreen(contentPadding: PaddingValues = PaddingValues()) {
                 start = 16.dp,
                 end = 16.dp,
                 top = 40.dp,
-                bottom = contentPadding.calculateBottomPadding() + 40.dp,
+                bottom = contentPadding.calculateBottomPadding() + 100.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
