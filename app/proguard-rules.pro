@@ -66,8 +66,8 @@
 -keep class <1>$$serializer { *; }
 
 # Keep project data/domain models used with serialization
--keep class com.example.core.domain.model.** { *; }
--keepclassmembers class com.example.core.domain.model.** {
+-keep class com.bigcash.core.model.** { *; }
+-keepclassmembers class com.bigcash.core.model.** {
     <fields>;
 }
 
@@ -149,7 +149,7 @@
 -dontwarn dagger.hilt.internal.**
 
 # Keep project-level DI setup (adjust package)
--keep class com.example.di.** { *; }
+-keep class com.bigcash.app.di.** { *; }
 
 
 # ==============================================================================
@@ -235,8 +235,8 @@
 # Keep crypto and security classes that use reflection or JCA providers.
 # Adjust package names to match your project.
 
--keep class com.example.core.data.crypto.** { *; }
--keep class com.example.core.data.security.** { *; }
+-keep class com.bigcash.app.data.crypto.** { *; }
+-keep class com.bigcash.app.data.security.** { *; }
 
 
 # ==============================================================================
