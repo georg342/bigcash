@@ -3,6 +3,17 @@
 All notable changes to BigCash are documented here. The format follows Keep a Changelog and the project
 uses Semantic Versioning.
 
+## [1.0.8] - 2026-11-29
+
+### Fixed
+
+- Restored the AGP 9.3.1 / Gradle 9.5.1 toolchain required by the convention plugins in `build-logic`;
+  the previous downgrade to AGP 8.7.3 broke managed-device and DSL configuration during compilation.
+- Added the missing Compose imports (`PaddingValues`, `border`, `TextAlign`, `remember`) that failed the
+  release Kotlin compilation.
+- Release workflow now runs unit tests for every module, uploads the APK through a glob that fails when no
+  file is produced, and declares `contents: write` so the GitHub Release step can publish assets.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
