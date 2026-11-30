@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -46,13 +47,15 @@ import com.bigcash.app.ui.ledger.LedgerScreen
 import com.bigcash.app.ui.ledger.LedgerViewModel
 import com.bigcash.app.ui.onboarding.OnboardingScreen
 import com.bigcash.app.ui.settings.SettingsScreen
+import com.bigcash.app.ui.summary.SummaryScreen
 import com.bigcash.app.ui.theme.AsfaltoDims
 import com.bigcash.app.ui.theme.AsfaltoType
 import com.bigcash.app.ui.theme.LocalAsfalto
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
     NOW("Agora", Icons.Filled.Home),
-    HISTORY("Histórico", Icons.Filled.List),
+    SUMMARY("Resumo", Icons.Filled.Star),
+    HISTORY("Trechos", Icons.Filled.List),
     SETTINGS("Ajustes", Icons.Filled.Settings),
 }
 
@@ -135,6 +138,8 @@ fun BigCashRoot(
                 )
 
                 AppTab.HISTORY -> HistoryScreen(state = historyState)
+
+                AppTab.SUMMARY -> SummaryScreen(contentPadding = PaddingValues(bottom = 96.dp))
 
                 AppTab.SETTINGS -> SettingsScreen(
                     contentPadding = PaddingValues(bottom = 96.dp),

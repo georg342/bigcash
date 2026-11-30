@@ -80,7 +80,9 @@ private fun PlaygroundContent(
                     )
                     Text(
                         text = Formatters.money(outcome.amountMinor, outcome.currency),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        ),
                     )
                 }
                 Text(

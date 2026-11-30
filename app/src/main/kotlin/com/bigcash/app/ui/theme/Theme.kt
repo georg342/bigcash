@@ -112,6 +112,7 @@ object AsfaltoType {
         fontFeatureSettings = "tnum",
     )
     val label = TextStyle(
+        fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,

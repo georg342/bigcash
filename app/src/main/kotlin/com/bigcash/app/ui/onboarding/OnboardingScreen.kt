@@ -1,41 +1,47 @@
 package com.bigcash.app.ui.onboarding
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.runtime.DisposableEffect
 import com.bigcash.app.notification.NotificationAccess
-import com.bigcash.app.ui.components.GlassAction
-import com.bigcash.app.ui.components.GlassSurface
-import com.bigcash.app.ui.components.GlassTag
-import com.bigcash.app.ui.components.LiquidBackground
-import com.bigcash.app.ui.theme.GlassColors
+import com.bigcash.app.ui.theme.AsfaltoDims
+import com.bigcash.app.ui.theme.AsfaltoType
+import com.bigcash.app.ui.theme.LocalAsfalto
 
-/** First run: explains the app and opens the notification access settings. */
+/** First run: the mechanism in three lines, the permission, and the checkpoint ritual. */
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val palette = LocalAsfalto.current
     var granted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
 
     DisposableEffect(lifecycleOwner) {
@@ -48,58 +54,70 @@ fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LiquidBackground(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().background(palette.ground)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(horizontal = AsfaltoDims.screenPadding, vertical = 40.dp),
         ) {
-            Text(text = "BigCash", style = MaterialTheme.typography.displaySmall)
+            Text(text = "BigCash", style = MaterialTheme.typography.displaySmall, color = palette.ink)
+            Spacer(Modifier.height(10.dp))
             Text(
-                text = "Turn bank notifications into a clean, searchable ledger. Everything stays on this device.",
+                text = "Seus bancos notificam. O BigCash transforma cada notificação em uma linha do extrato — no aparelho, sem conexão e sem Open Finance.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.sub,
             )
 
-            GlassTag(text = if (granted) "Notification access granted" else "Notification access required")
+            Spacer(Modifier.height(28.dp))
+            Step("01", "Você libera a leitura das notificações. O app nunca pede senha nem acessa a conta no banco.")
+            Step("02", "Cada notificação é guardada como chegou e só depois vira valor, direção, método e cartão.")
+            Step("03", "Marque um checkpoint. Na volta, a primeira tela mostra apenas o que chegou desde ele.")
 
-            GlassSurface(contentPadding = PaddingValues(20.dp)) {
-                Text("How it works", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(10.dp))
-                Step("1", "Grant notification access so BigCash can read bank notifications.")
-                Step("2", "Every notification from the monitored packages is stored verbatim.")
-                Step("3", "Configurable rules extract amount, type, method and card digits.")
-                Step("4", "Calibrate the rules with real samples until nothing fails to parse.")
+            Spacer(Modifier.height(24.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .background(
+                            if (granted) palette.income else palette.expense,
+                            RoundedCornerShape(300.dp),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = if (granted) "LEITURA LIBERADA" else "LEITURA PENDENTE",
+                        style = AsfaltoType.label,
+                        color = palette.ground,
+                    )
+                }
             }
 
-            GlassSurface(contentPadding = PaddingValues(20.dp)) {
-                Text("Privacy", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = { context.startActivity(NotificationAccess.settingsIntent()) },
+                shape = RoundedCornerShape(AsfaltoDims.chipRadius),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = palette.ink,
+                    contentColor = palette.ground,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Abrir acesso às notificações", style = AsfaltoType.stamp)
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "No network calls, no analytics. Raw notifications and transactions live only in the local Room database.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = if (granted) "Começar" else "Continuar sem liberar",
+                    style = AsfaltoType.stamp,
+                    color = palette.sub,
                 )
             }
 
-            GlassAction(
-                text = "Open notification access settings",
-                onClick = { context.startActivity(NotificationAccess.settingsIntent()) },
-            )
-
-            GlassAction(
-                text = if (granted) "Continue to dashboard" else "Continue anyway",
-                enabled = true,
-                onClick = onFinish,
-            )
-
+            Spacer(Modifier.height(24.dp))
             Text(
-                text = "You can revisit this checklist from Settings at any time.",
-                style = MaterialTheme.typography.labelSmall,
-                color = GlassColors.TextSecondaryDark,
-                modifier = Modifier.fillMaxWidth(),
+                text = "Sem internet, sem analytics, sem nuvem. Você volta a esta explicação quando quiser, em Ajustes.",
+                style = AsfaltoType.stamp,
+                color = palette.failed,
             )
         }
     }
@@ -107,21 +125,13 @@ fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Step(index: String, text: String) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+    val palette = LocalAsfalto.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = index,
-            style = MaterialTheme.typography.titleMedium,
-            color = GlassColors.Mint,
-            modifier = Modifier.padding(end = 12.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text(text = index, style = AsfaltoType.stamp, color = palette.ink)
+        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = palette.sub)
     }
 }
