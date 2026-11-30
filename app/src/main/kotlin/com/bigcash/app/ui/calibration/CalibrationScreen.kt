@@ -24,10 +24,10 @@ import com.bigcash.app.ui.components.LiquidBackground
 import com.bigcash.app.ui.theme.GlassColors
 
 private enum class CalibrationTab(val label: String) {
-    RAW("Raw"),
-    RULES("Rules"),
+    RAW("Bruto"),
+    RULES("Regras"),
     PLAYGROUND("Playground"),
-    FAILURES("Failures"),
+    FAILURES("Falhas"),
 }
 
 /** Calibration panel: raw history, rule CRUD, playground and parse failures. */
@@ -52,11 +52,11 @@ fun CalibrationScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Calibration", style = MaterialTheme.typography.displaySmall)
+                    Text("Calibração", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "${state.rules.size} rules \u2022 ${state.rawNotifications.size} raw notifications " +
-                            "\u2022 ${state.failureCount} failures",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "${state.rules.size} regras \u2022 ${state.rawNotifications.size} notificações brutas " +
+                            "\u2022 ${state.failureCount} falhas",
+                        style = com.bigcash.app.ui.theme.AsfaltoType.stamp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -69,14 +69,14 @@ fun CalibrationScreen(
                         }
                     }
                     GlassAction(
-                        text = if (state.isReprocessing) "Reprocessing..." else "Reprocess history",
+                        text = if (state.isReprocessing) "Reprocessando…" else "Reprocessar histórico",
                         enabled = !state.isReprocessing,
                         onClick = viewModel::reprocess,
                     )
                     state.lastReport?.let { report ->
                         Text(
-                            text = "Processed ${report.processed} \u2022 ${report.succeeded} ok \u2022 " +
-                                "${report.partial} partial \u2022 ${report.failed} failed",
+                            text = "${report.processed} processadas \u2022 ${report.succeeded} ok \u2022 " +
+                                "${report.partial} parciais \u2022 ${report.failed} falhas",
                             style = MaterialTheme.typography.labelSmall,
                             color = GlassColors.Mint,
                         )
