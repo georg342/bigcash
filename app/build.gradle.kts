@@ -19,8 +19,8 @@ android {
 
     defaultConfig {
         applicationId = "com.bigcash.app"
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 8
+        versionName = "1.0.8"
         vectorDrawables.useSupportLibrary = true
     }
 
