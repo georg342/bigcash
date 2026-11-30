@@ -23,6 +23,8 @@ object SettingsKeys {
     const val CHANNEL_ID = "notification_channel_id"
     const val CHANNEL_NAME = "notification_channel_name"
     const val CHANNEL_DESCRIPTION = "notification_channel_description"
+    const val CHECKPOINTS = "checkpoints"
+    const val RAIL_SIDE = "ledger_rail_side"
 }
 
 /**

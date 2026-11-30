@@ -9,6 +9,7 @@ import com.bigcash.app.data.NotificationIngestRepository
 import com.bigcash.app.data.PackageRepository
 import com.bigcash.app.data.SettingsRepository
 import com.bigcash.app.data.model.AppSettings
+import com.bigcash.app.data.model.RailSide
 import com.bigcash.core.model.MonitoredPackage
 import com.bigcash.core.model.ParsingConfig
 import com.bigcash.core.model.ThemeMode
@@ -54,6 +55,8 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setTheme(mode: ThemeMode) = updateSettings { it.copy(themeMode = mode) }
+
+    fun setRailSide(side: RailSide) = updateSettings { it.copy(railSide = side) }
 
     fun setNotificationsEnabled(enabled: Boolean) = updateSettings {
         it.copy(notificationsEnabled = enabled, appNotification = it.appNotification.copy(enabled = enabled))

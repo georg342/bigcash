@@ -1,54 +1,56 @@
 package com.bigcash.app.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import com.bigcash.app.ui.calibration.CalibrationScreen
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigcash.app.data.model.AppSettings
-import com.bigcash.app.ui.calibration.CalibrationScreen
-import com.bigcash.app.ui.dashboard.DashboardScreen
+import com.bigcash.app.ui.history.HistoryScreen
+import com.bigcash.app.ui.history.HistoryViewModel
+import com.bigcash.app.ui.ledger.LedgerScreen
+import com.bigcash.app.ui.ledger.LedgerViewModel
 import com.bigcash.app.ui.onboarding.OnboardingScreen
 import com.bigcash.app.ui.settings.SettingsScreen
-import com.bigcash.app.ui.summary.SummaryScreen
-import com.bigcash.app.ui.theme.GlassColors
-import com.bigcash.app.ui.theme.LocalGlassTokens
+import com.bigcash.app.ui.theme.AsfaltoDims
+import com.bigcash.app.ui.theme.AsfaltoType
+import com.bigcash.app.ui.theme.LocalAsfalto
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
-    DASHBOARD("Dashboard", Icons.Filled.Home),
-    CALIBRATION("Calibrate", Icons.Filled.List),
-    SUMMARY("Summary", Icons.Filled.Star),
-    SETTINGS("Settings", Icons.Filled.Settings),
+    NOW("Agora", Icons.Filled.Home),
+    HISTORY("Histórico", Icons.Filled.List),
+    SETTINGS("Ajustes", Icons.Filled.Settings),
 }
 
 @Composable
@@ -62,86 +64,102 @@ fun BigCashRoot(
         return
     }
 
-    var tab by rememberSaveable { mutableStateOf(AppTab.DASHBOARD) }
+    var tab by rememberSaveable { mutableStateOf(AppTab.NOW) }
+    var showCalibration by rememberSaveable { mutableStateOf(false) }
+    val palette = LocalAsfalto.current
+    val haptics = LocalHapticFeedback.current
+    val ledgerViewModel: LedgerViewModel = hiltViewModel()
+    val historyViewModel: HistoryViewModel = hiltViewModel()
+    val ledgerState by ledgerViewModel.state.collectAsStateWithLifecycle()
+    val historyState by historyViewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = palette.ground,
         bottomBar = {
-            GlassBottomBar(selected = tab, onSelect = { tab = it })
+            NavigationBar(containerColor = palette.panel, tonalElevation = 0.dp) {
+                AppTab.entries.forEach { entry ->
+                    NavigationBarItem(
+                        selected = entry == tab,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            tab = entry
+                        },
+                        icon = { Icon(entry.icon, contentDescription = null) },
+                        label = { Text(entry.label, style = AsfaltoType.stamp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = palette.ink,
+                            selectedTextColor = palette.ink,
+                            indicatorColor = palette.raised,
+                            unselectedIconColor = palette.sub,
+                            unselectedTextColor = palette.sub,
+                        ),
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (tab == AppTab.NOW) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        ledgerViewModel.markCheckpoint()
+                    },
+                    containerColor = palette.ink,
+                    contentColor = palette.ground,
+                    shape = RoundedCornerShape(AsfaltoDims.chipRadius),
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Marcar checkpoint", style = AsfaltoType.stamp) },
+                )
+            }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            val bottomPadding = padding.calculateBottomPadding() + 100.dp
-            when (tab) {
-                AppTab.DASHBOARD -> DashboardScreen(
-                    modifier = Modifier.padding(top = 0.dp),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 16.dp,
-                        bottom = bottomPadding,
-                    ),
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (showCalibration) {
+                CalibrationOverlay(onClose = { showCalibration = false })
+            } else when (tab) {
+                AppTab.NOW -> LedgerScreen(
+                    state = ledgerState,
+                    railSide = settings.railSide,
+                    onToggleIncome = ledgerViewModel::toggleIncome,
+                    onToggleExpense = ledgerViewModel::toggleExpense,
+                    onToggleUnparsed = ledgerViewModel::toggleUnparsed,
+                    onToggleBank = ledgerViewModel::toggleBank,
+                    onToggleMethod = ledgerViewModel::toggleMethod,
+                    onClearFilters = ledgerViewModel::clearFilters,
                 )
 
-                AppTab.CALIBRATION -> CalibrationScreen(contentPadding = PaddingValues(bottom = bottomPadding))
-                AppTab.SUMMARY -> SummaryScreen(contentPadding = PaddingValues(bottom = bottomPadding))
+                AppTab.HISTORY -> HistoryScreen(state = historyState)
+
                 AppTab.SETTINGS -> SettingsScreen(
-                    contentPadding = PaddingValues(bottom = bottomPadding),
+                    contentPadding = PaddingValues(bottom = 96.dp),
                     onReplayOnboarding = onReplayOnboarding,
+                    onOpenCalibration = { showCalibration = true },
                 )
             }
         }
     }
 }
 
+/** Calibration keeps its behaviour; it is reached from Ajustes, never from the primary navigation. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GlassBottomBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
-    val tokens = LocalGlassTokens.current
-    val haptics = LocalHapticFeedback.current
-    val barBackground = if (tokens.isDark) {
-        androidx.compose.ui.graphics.Color(0xEE141416)
-    } else {
-        androidx.compose.ui.graphics.Color(0xEEF5F5F7)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(barBackground)
-            .border(
-                1.dp,
-                tokens.borderColor.copy(alpha = 0.9f),
-                RoundedCornerShape(28.dp),
-            )
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppTab.entries.forEach { entry ->
-            val active = entry == selected
-            Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(role = Role.Tab) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(entry)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    imageVector = entry.icon,
-                    contentDescription = entry.label,
-                    tint = if (active) GlassColors.Mint else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = entry.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (active) GlassColors.Mint else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
+private fun CalibrationOverlay(onClose: () -> Unit) {
+    val palette = LocalAsfalto.current
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = { Text("Calibração", style = AsfaltoType.stamp) },
+            navigationIcon = {
+                IconButton(onClick = onClose) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
+                        tint = palette.ink,
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.ground),
+        )
+        CalibrationScreen(contentPadding = PaddingValues(bottom = 96.dp))
     }
 }
+

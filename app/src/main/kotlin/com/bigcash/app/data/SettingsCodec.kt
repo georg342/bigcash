@@ -1,6 +1,7 @@
 package com.bigcash.app.data
 
 import com.bigcash.app.data.model.AppSettings
+import com.bigcash.app.data.model.RailSide
 import com.bigcash.core.database.AppSettingEntity
 import com.bigcash.core.model.ParsingConfig
 import com.bigcash.core.model.ThemeMode
@@ -31,6 +32,7 @@ object SettingsCodec {
             ValueCodec.row(SettingsKeys.CHANNEL_ID, notification.channelId),
             ValueCodec.row(SettingsKeys.CHANNEL_NAME, notification.channelName),
             ValueCodec.row(SettingsKeys.CHANNEL_DESCRIPTION, notification.channelDescription),
+            ValueCodec.row(SettingsKeys.RAIL_SIDE, settings.railSide.name),
         )
     }
 
@@ -78,6 +80,7 @@ object SettingsCodec {
                 channelDescription = map[SettingsKeys.CHANNEL_DESCRIPTION]
                     ?: notification.channelDescription,
             ),
+            railSide = RailSide.fromKey(map[SettingsKeys.RAIL_SIDE]),
         )
     }
 }

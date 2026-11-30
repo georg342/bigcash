@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bigcash.app.data.model.RailSide
 import com.bigcash.app.notification.NotificationAccess
 import com.bigcash.app.ui.components.GlassSurface
 import com.bigcash.app.ui.components.GlassTag
@@ -34,6 +35,7 @@ import com.bigcash.core.model.ThemeMode
 fun SettingsScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onReplayOnboarding: () -> Unit,
+    onOpenCalibration: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,6 +91,27 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            GlassSurface {
+                Text("Checkpoint rail", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RailSide.entries.forEach { side ->
+                        GlassTag(
+                            text = if (side == RailSide.LEFT) "Left" else "Right",
+                            selected = settings.railSide == side,
+                            onClick = { viewModel.setRailSide(side) },
+                        )
+                    }
+                }
+                GlassTag(
+                    text = "Calibration tools",
+                    onClick = onOpenCalibration,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
 
             GlassSurface {
