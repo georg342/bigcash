@@ -51,11 +51,12 @@ data class LedgerUiState(
     val currency: String = "BRL",
     val banks: List<String> = emptyList(),
     val filters: LedgerFilters = LedgerFilters(),
+    val rawByTransaction: Map<Long, String> = emptyMap(),
 )
 
 @HiltViewModel
 class LedgerViewModel @Inject constructor(
-    ingestRepository: NotificationIngestRepository,
+    private val ingestRepository: NotificationIngestRepository,
     private val checkpoints: CheckpointRepository,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
@@ -67,7 +68,8 @@ class LedgerViewModel @Inject constructor(
         checkpoints.marks,
         filters,
         settingsRepository.settings,
-    ) { transactions, marks, currentFilters, settings ->
+        ingestRepository.observeRawNotifications(),
+    ) { transactions, marks, currentFilters, settings, raws ->
         val start = marks.lastOrNull()
         val span = transactions
             .filter { start == null || it.occurredAt > start }
@@ -83,6 +85,10 @@ class LedgerViewModel @Inject constructor(
             currency = settings.parsing.defaultCurrency,
             banks = transactions.map { it.bankKey }.distinct().sorted(),
             filters = currentFilters,
+            rawByTransaction = span.mapNotNull { transaction ->
+                val rawId = transaction.rawNotificationId ?: return@mapNotNull null
+                raws.firstOrNull { it.id == rawId }?.let { transaction.id to it.fullText }
+            }.toMap(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())
 
@@ -104,6 +110,14 @@ class LedgerViewModel @Inject constructor(
 
     fun markCheckpoint() {
         viewModelScope.launch { checkpoints.mark() }
+    }
+
+    fun saveTransaction(transaction: Transaction) {
+        viewModelScope.launch { ingestRepository.updateTransaction(transaction) }
+    }
+
+    fun deleteTransaction(id: Long) {
+        viewModelScope.launch { ingestRepository.deleteTransaction(id) }
     }
 
     private fun <T> Set<T>.toggle(value: T): Set<T> =

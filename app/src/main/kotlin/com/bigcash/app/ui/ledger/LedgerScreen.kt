@@ -1,6 +1,7 @@
 package com.bigcash.app.ui.ledger
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ fun LedgerScreen(
     onToggleBank: (String) -> Unit = {},
     onToggleMethod: (PaymentMethod) -> Unit = {},
     onClearFilters: () -> Unit = {},
+    onOpen: (Transaction) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -77,7 +79,7 @@ fun LedgerScreen(
             item { EmptySpan(state) }
         } else {
             items(state.rows, key = { it.id }) { transaction ->
-                MovementRow(transaction, railSide, state.currency)
+                MovementRow(transaction, railSide, state.currency, onOpen = { onOpen(transaction) })
             }
         }
     }
@@ -202,8 +204,14 @@ private fun methodLabel(method: PaymentMethod): String = when (method) {
 private fun bankLabel(bankKey: String): String = bankKey.replaceFirstChar { it.titlecase() }
 
 @Composable
-private fun MovementRow(transaction: Transaction, railSide: RailSide, currency: String) {
+private fun MovementRow(
+    transaction: Transaction,
+    railSide: RailSide,
+    currency: String,
+    onOpen: () -> Unit,
+) {
     val palette = LocalAsfalto.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val amountColor = when (transaction.type) {
         TransactionType.INCOME -> palette.income
         TransactionType.EXPENSE -> palette.expense
@@ -219,6 +227,10 @@ private fun MovementRow(transaction: Transaction, railSide: RailSide, currency: 
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = AsfaltoDims.rowMinHeight)
+            .clickable {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onOpen()
+            }
             .drawBehind {
                 val railPx = AsfaltoDims.railWidth.toPx()
                 val x = if (railSide == RailSide.LEFT) railPx / 2f else size.width - railPx / 2f

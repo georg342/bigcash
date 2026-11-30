@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigcash.app.data.model.AppSettings
 import com.bigcash.app.ui.history.HistoryScreen
 import com.bigcash.app.ui.history.HistoryViewModel
+import com.bigcash.app.ui.dashboard.TransactionEditorDialog
+import com.bigcash.app.ui.ledger.MovementSheet
 import com.bigcash.app.ui.ledger.LedgerScreen
 import com.bigcash.app.ui.ledger.LedgerViewModel
 import com.bigcash.app.ui.onboarding.OnboardingScreen
@@ -66,6 +69,8 @@ fun BigCashRoot(
 
     var tab by rememberSaveable { mutableStateOf(AppTab.NOW) }
     var showCalibration by rememberSaveable { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<com.bigcash.core.model.Transaction?>(null) }
+    var editing by remember { mutableStateOf<com.bigcash.core.model.Transaction?>(null) }
     val palette = LocalAsfalto.current
     val haptics = LocalHapticFeedback.current
     val ledgerViewModel: LedgerViewModel = hiltViewModel()
@@ -126,6 +131,7 @@ fun BigCashRoot(
                     onToggleBank = ledgerViewModel::toggleBank,
                     onToggleMethod = ledgerViewModel::toggleMethod,
                     onClearFilters = ledgerViewModel::clearFilters,
+                    onOpen = { selected = it },
                 )
 
                 AppTab.HISTORY -> HistoryScreen(state = historyState)
@@ -138,9 +144,39 @@ fun BigCashRoot(
             }
         }
     }
-}
 
-/** Calibration keeps its behaviour; it is reached from Ajustes, never from the primary navigation. */
+    selected?.let { transaction ->
+        MovementSheet(
+            transaction = transaction,
+            rawText = ledgerState.rawByTransaction[transaction.id],
+            currency = ledgerState.currency,
+            onDismiss = { selected = null },
+            onEdit = {
+                editing = transaction
+                selected = null
+            },
+            onDelete = {
+                ledgerViewModel.deleteTransaction(transaction.id)
+                selected = null
+            },
+        )
+    }
+
+    editing?.let { transaction ->
+        TransactionEditorDialog(
+            transaction = transaction,
+            onDismiss = { editing = null },
+            onSave = {
+                ledgerViewModel.saveTransaction(it)
+                editing = null
+            },
+            onDelete = {
+                ledgerViewModel.deleteTransaction(it)
+                editing = null
+            },
+        )
+    }
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalibrationOverlay(onClose: () -> Unit) {
