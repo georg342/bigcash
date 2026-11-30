@@ -13,6 +13,7 @@ import com.bigcash.app.R
 import com.bigcash.app.data.SettingsRepository
 import com.bigcash.app.ui.util.Formatters
 import com.bigcash.core.model.Transaction
+import com.bigcash.core.model.TransactionType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,6 +47,39 @@ class AppNotifier @Inject constructor(
             id = (bankKey.hashCode() and 0x7FFFFFFF),
             body = settings.failureTemplate.replace("{bank}", bankKey),
         )
+    }
+
+    /**
+     * One running notification per open checkpoint: republished in place while the span collects
+     * movements, so the shade never fills with per-transaction copies.
+     */
+    fun notifyCheckpointSummary(count: Int, netMinor: Long, currency: String, since: Long) {
+        val settings = runBlocking { settingsRepository.current() }
+        if (!settings.notificationsEnabled) return
+        ensureChannel(settings.appNotification.channelId, settings.appNotification.channelName, settings.appNotification.channelDescription)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val type = if (netMinor >= 0) TransactionType.INCOME else TransactionType.EXPENSE
+        val body = "$count ${if (count == 1) "novidade" else "novidades"} desde " +
+            "${Formatters.dateTime(since)} · ${Formatters.signedMoney(kotlin.math.abs(netMinor), type, currency)}"
+        val notification = NotificationCompat.Builder(context, settings.appNotification.channelId)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Movimentações desde o checkpoint")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setOngoing(false)
+            .build()
+        NotificationManagerCompat.from(context).notify(CHECKPOINT_SUMMARY_ID, notification)
+    }
+
+    fun cancelCheckpointSummary() {
+        runCatching { NotificationManagerCompat.from(context).cancel(CHECKPOINT_SUMMARY_ID) }
     }
 
     private fun render(template: String, transaction: Transaction, bankLabel: String): String =
@@ -84,5 +118,9 @@ class AppNotifier @Inject constructor(
         }
         manager.createNotificationChannel(channel)
         channelReady = true
+    }
+
+    private companion object {
+        const val CHECKPOINT_SUMMARY_ID = 4_000_001
     }
 }

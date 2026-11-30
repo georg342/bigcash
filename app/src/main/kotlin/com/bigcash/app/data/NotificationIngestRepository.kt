@@ -2,6 +2,7 @@ package com.bigcash.app.data
 
 import com.bigcash.app.data.model.AppSettings
 import com.bigcash.app.di.IoDispatcher
+import com.bigcash.app.notification.AppNotifier
 import com.bigcash.core.database.RawNotificationDao
 import com.bigcash.core.database.RawNotificationEntity
 import com.bigcash.core.database.TransactionDao
@@ -9,12 +10,14 @@ import com.bigcash.core.model.ParseOutcome
 import com.bigcash.core.model.ParseStatus
 import com.bigcash.core.model.RawNotification
 import com.bigcash.core.model.Transaction
+import com.bigcash.core.model.TransactionType
 import com.bigcash.core.parsing.ParsingEngine
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -46,6 +49,8 @@ class NotificationIngestRepository @Inject constructor(
     private val ruleRepository: RuleRepository,
     private val packageRepository: PackageRepository,
     private val settingsRepository: SettingsRepository,
+    private val checkpointRepository: CheckpointRepository,
+    private val appNotifier: AppNotifier,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
 
@@ -155,6 +160,20 @@ class NotificationIngestRepository @Inject constructor(
             possibleDuplicate = duplicates.isNotEmpty(),
         )
         val id = transactionDao.insert(transaction.toEntity())
+
+        val lastMark = checkpointRepository.marks.first().lastOrNull()
+        if (lastMark != null) {
+            val span = transactionDao.after(lastMark)
+            val income = span.filter { it.type == TransactionType.INCOME.name }.sumOf { it.amountMinor ?: 0L }
+            val expense = span.filter { it.type == TransactionType.EXPENSE.name }.sumOf { it.amountMinor ?: 0L }
+            appNotifier.notifyCheckpointSummary(
+                count = span.size,
+                netMinor = income - expense,
+                currency = transaction.currency,
+                since = lastMark,
+            )
+        }
+
         return transaction.copy(id = id)
     }
 

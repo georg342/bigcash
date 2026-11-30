@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class CheckpointRepository @Inject constructor(
     private val dao: AppSettingDao,
+    private val appNotifier: com.bigcash.app.notification.AppNotifier,
     @com.bigcash.app.di.IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
 
@@ -23,7 +24,10 @@ class CheckpointRepository @Inject constructor(
 
     suspend fun mark(at: Long = System.currentTimeMillis()) = withContext(dispatcher) {
         val current = decode(dao.getAll())
-        if (current.isEmpty() || current.last() < at) save(current + at)
+        if (current.isEmpty() || current.last() < at) {
+            save(current + at)
+            appNotifier.cancelCheckpointSummary()
+        }
     }
 
     suspend fun remove(at: Long) = withContext(dispatcher) {

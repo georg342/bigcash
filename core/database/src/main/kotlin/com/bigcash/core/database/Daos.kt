@@ -83,6 +83,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE rawNotificationId = :rawId")
     suspend fun findByRawNotification(rawId: Long): List<TransactionEntity>
 
+    @Query("SELECT * FROM transactions WHERE occurredAt > :since")
+    suspend fun after(since: Long): List<TransactionEntity>
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 
