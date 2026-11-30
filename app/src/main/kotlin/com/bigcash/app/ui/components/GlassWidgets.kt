@@ -35,25 +35,14 @@ fun GlassTag(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val tokens = LocalGlassTokens.current
+    val tokens = com.bigcash.app.ui.theme.LocalAsfalto.current
     val haptics = LocalHapticFeedback.current
-    val background = if (selected) {
-        Brush.linearGradient(
-            listOf(GlassColors.Mint.copy(alpha = 0.85f), GlassColors.Periwinkle.copy(alpha = 0.85f)),
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(
-                tokens.surfaceTint.copy(alpha = if (tokens.isDark) 0.12f else 0.6f),
-                tokens.surfaceTint.copy(alpha = if (tokens.isDark) 0.05f else 0.35f),
-            ),
-        )
-    }
+    val background = if (selected) tokens.ink else tokens.panel
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(background)
-            .border(1.dp, tokens.borderColor, RoundedCornerShape(50))
+            .border(1.dp, tokens.hairline, RoundedCornerShape(50))
             .then(
                 if (onClick == null) {
                     Modifier
@@ -69,8 +58,8 @@ fun GlassTag(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) GlassColors.Ink else MaterialTheme.colorScheme.onSurface,
+            style = com.bigcash.app.ui.theme.AsfaltoType.stamp,
+            color = if (selected) tokens.ground else tokens.ink,
         )
     }
 }

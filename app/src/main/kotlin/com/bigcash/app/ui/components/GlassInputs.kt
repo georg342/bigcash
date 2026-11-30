@@ -63,35 +63,25 @@ fun GlassAction(
     onClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val tokens = LocalGlassTokens.current
+    val palette = com.bigcash.app.ui.theme.LocalAsfalto.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                brush = if (enabled) {
-                    Brush.linearGradient(listOf(GlassColors.Mint, GlassColors.Periwinkle))
-                } else {
-                    Brush.linearGradient(
-                        listOf(
-                            tokens.surfaceTint.copy(alpha = 0.2f),
-                            tokens.surfaceTint.copy(alpha = 0.1f),
-                        ),
-                    )
-                },
-                shape = RoundedCornerShape(20.dp),
+                color = if (enabled) palette.ink else palette.raised,
+                shape = RoundedCornerShape(12.dp),
             )
-            .border(1.dp, tokens.borderColor, RoundedCornerShape(20.dp))
             .clickable(enabled = enabled, role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             }
-            .padding(vertical = 16.dp),
+            .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (enabled) GlassColors.Ink else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = com.bigcash.app.ui.theme.AsfaltoType.stamp,
+            color = if (enabled) palette.ground else palette.sub,
         )
     }
 }
