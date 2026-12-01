@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,8 +17,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,6 +60,61 @@ fun GlassTextField(
             unfocusedIndicatorColor = tokens.borderColor,
         ),
     )
+}
+
+/** Adds comma or semicolon separated keywords, trimmed and unique. */
+internal fun addKeywords(existing: List<String>, text: String): List<String> =
+    (existing + text.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }).distinct()
+
+/**
+ * Keyword editor: each keyword is a chip that deletes on tap, typed text becomes a chip on
+ * comma, semicolon or focus loss. Spaces stay inside the keyword ("cartão de crédito").
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GlassKeywordField(
+    label: String,
+    keywords: List<String>,
+    onKeywordsChange: (List<String>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var draft by remember { mutableStateOf("") }
+    val commit: (String) -> Unit = { text ->
+        onKeywordsChange(addKeywords(keywords, text))
+        draft = ""
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (keywords.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                keywords.forEach { keyword ->
+                    GlassTag(
+                        text = "$keyword \u2715",
+                        onClick = { onKeywordsChange(keywords - keyword) },
+                    )
+                }
+            }
+        }
+        GlassTextField(
+            value = draft,
+            onValueChange = { raw -> if (raw.any { it == ',' || it == ';' }) commit(raw) else draft = raw },
+            label = "Add keyword",
+            modifier = Modifier.onFocusChanged { focus ->
+                if (!focus.isFocused && draft.isNotBlank()) commit(draft)
+            },
+        )
+    }
 }
 
 /** Filled glass action button. */

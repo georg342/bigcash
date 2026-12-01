@@ -10,11 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.bigcash.app.data.ValueCodec
+import com.bigcash.app.ui.components.GlassKeywordField
 import com.bigcash.app.ui.components.GlassSurface
 import com.bigcash.app.ui.components.GlassTag
 import com.bigcash.app.ui.components.GlassTextField
 import com.bigcash.core.model.ParsingConfig
+import com.bigcash.core.model.PaymentMethod
 
 /**
  * Every parameter the parsing engine reads, editable here.
@@ -35,13 +36,9 @@ fun ParsingSection(
     var dedupeWindow by remember(config.dedupeWindowMillis) { mutableStateOf(config.dedupeWindowMillis.toString()) }
     var minAmount by remember(config.minAmountMinor) { mutableStateOf((config.minAmountMinor / 100).toString()) }
     var maxAmount by remember(config.maxAmountMinor) { mutableStateOf((config.maxAmountMinor / 100).toString()) }
-    var incomeKeywords by remember(config.incomeKeywords) {
-        mutableStateOf(config.incomeKeywords.joinToString(", "))
-    }
-    var expenseKeywords by remember(config.expenseKeywords) {
-        mutableStateOf(config.expenseKeywords.joinToString(", "))
-    }
-    var methodKeywords by remember(config.methodKeywords) { mutableStateOf(ValueCodec.encodeMap(config.methodKeywords)) }
+    var incomeKeywords by remember(config.incomeKeywords) { mutableStateOf(config.incomeKeywords) }
+    var expenseKeywords by remember(config.expenseKeywords) { mutableStateOf(config.expenseKeywords) }
+    var methodKeywords by remember(config.methodKeywords) { mutableStateOf(config.methodKeywords) }
 
     GlassSurface {
         Text("Parsing engine", style = MaterialTheme.typography.titleMedium)
@@ -59,26 +56,29 @@ fun ParsingSection(
         GlassTextField(dedupeWindow, { dedupeWindow = it.filter(Char::isDigit) }, "Dedupe window (ms)")
         GlassTextField(minAmount, { minAmount = it.filter(Char::isDigit) }, "Minimum amount")
         GlassTextField(maxAmount, { maxAmount = it.filter(Char::isDigit) }, "Maximum amount")
-        GlassTextField(incomeKeywords, { incomeKeywords = it }, "Income keywords", minLines = 2, singleLine = false)
-        GlassTextField(expenseKeywords, { expenseKeywords = it }, "Expense keywords", minLines = 2, singleLine = false)
-        GlassTextField(
-            value = methodKeywords,
-            onValueChange = { methodKeywords = it },
-            label = "Method keywords (PIX=pix,chave; CREDIT_CARD=credito)",
-            minLines = 3,
-            singleLine = false,
+        GlassKeywordField("Income keywords", incomeKeywords) { incomeKeywords = it }
+        GlassKeywordField("Expense keywords", expenseKeywords) { expenseKeywords = it }
+        Text(
+            text = "Method keywords",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 8.dp),
         )
+        PaymentMethod.entries.filter { it != PaymentMethod.UNKNOWN }.forEach { method ->
+            GlassKeywordField(
+                label = method.name.lowercase().replace('_', ' '),
+                keywords = methodKeywords[method.name].orEmpty(),
+                onKeywordsChange = { keywords ->
+                    methodKeywords = if (keywords.isEmpty()) {
+                        methodKeywords - method.name
+                    } else {
+                        methodKeywords + (method.name to keywords)
+                    }
+                },
+            )
+        }
         GlassTag(
             text = "Save parsing settings",
             onClick = {
-                val parsedMethods = methodKeywords
-                    .split(';')
-                    .mapNotNull { entry ->
-                        val parts = entry.split('=', limit = 2)
-                        if (parts.size != 2) return@mapNotNull null
-                        parts[0].trim() to parts[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                    }
-                    .toMap()
                 onUpdate { current ->
                     current.copy(
                         currencySymbols = currencySymbols.split(',').map { it.trim() }.filter { it.isNotEmpty() },
@@ -89,9 +89,9 @@ fun ParsingSection(
                         dedupeWindowMillis = dedupeWindow.toLongOrNull() ?: current.dedupeWindowMillis,
                         minAmountMinor = (minAmount.toLongOrNull() ?: 0L) * 100,
                         maxAmountMinor = (maxAmount.toLongOrNull() ?: 0L) * 100,
-                        incomeKeywords = incomeKeywords.split(',').map { it.trim() }.filter { it.isNotEmpty() },
-                        expenseKeywords = expenseKeywords.split(',').map { it.trim() }.filter { it.isNotEmpty() },
-                        methodKeywords = parsedMethods,
+                        incomeKeywords = incomeKeywords,
+                        expenseKeywords = expenseKeywords,
+                        methodKeywords = methodKeywords,
                     )
                 }
             },
