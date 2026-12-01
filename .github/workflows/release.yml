@@ -33,7 +33,14 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew test --no-daemon --stacktrace
+        run: |
+          set +e
+          ./gradlew test --no-daemon --stacktrace 2>&1 | tee gradle-test.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E "^e: |error:|FAILED|Unresolved" gradle-test.log | head -60 >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
 
       - name: Build Release APK
         run: ./gradlew :app:assembleRelease --no-daemon --stacktrace

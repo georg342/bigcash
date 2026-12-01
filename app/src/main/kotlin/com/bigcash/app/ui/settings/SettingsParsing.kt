@@ -56,8 +56,16 @@ fun ParsingSection(
         GlassTextField(dedupeWindow, { dedupeWindow = it.filter(Char::isDigit) }, "Dedupe window (ms)")
         GlassTextField(minAmount, { minAmount = it.filter(Char::isDigit) }, "Minimum amount")
         GlassTextField(maxAmount, { maxAmount = it.filter(Char::isDigit) }, "Maximum amount")
-        GlassKeywordField("Income keywords", incomeKeywords) { incomeKeywords = it }
-        GlassKeywordField("Expense keywords", expenseKeywords) { expenseKeywords = it }
+        GlassKeywordField(
+            label = "Income keywords",
+            keywords = incomeKeywords,
+            onKeywordsChange = { incomeKeywords = it },
+        )
+        GlassKeywordField(
+            label = "Expense keywords",
+            keywords = expenseKeywords,
+            onKeywordsChange = { expenseKeywords = it },
+        )
         Text(
             text = "Method keywords",
             style = MaterialTheme.typography.titleSmall,
