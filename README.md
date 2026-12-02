@@ -62,8 +62,8 @@ rule cascade is unit tested on the JVM with real notification samples.
 ```
 
 `local.properties` must point at your SDK (`sdk.dir=...`). Release signing reads
-`keystore.properties` at the repository root; when that file is absent the release build falls back to the
-debug signing config so `assembleRelease` still produces an installable artifact.
+`keystore.properties` at the repository root. CI fails when that file is missing, because a debug signed
+APK cannot install over a released one; a local build without it only warns and falls back to the debug key.
 
 Release assembly skips the vital lint pass (`lint { checkReleaseBuilds = false }`) to keep the pipeline
 fast; run `.\gradlew.bat :app:lintVitalRelease` explicitly when you want that report.
@@ -89,6 +89,16 @@ The release keystore lives **outside version control**:
 
 Both paths are ignored by git. To use your own key, replace the file and the four properties
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Never commit them.
+
+GitHub Actions restores the same key from four repository secrets before building, so every release APK
+installs over the previous one without uninstalling:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 bigcash-release.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | `bigcash` |
+| `ANDROID_KEY_PASSWORD` | key password |
 
 ## How the parsing pipeline works
 
@@ -171,8 +181,9 @@ rules, cross-bank isolation, pattern validation and Brazilian amount grouping.
   settings screen turns the notification-access row into a shortcut.
 - **Manual transactions safety net**: clearing history keeps rules and settings; exported files land in the
   cache and open the share sheet immediately.
-- **Fallback signing**: a fresh clone without `keystore.properties` still builds an installable release APK
-  using the debug key, instead of failing at `assembleRelease`.
+- **Stable signing**: the CI release key comes from repository secrets, so a new APK replaces the installed
+  one; a fresh clone without `keystore.properties` only warns locally and never ships a debug signed release
+  from CI.
 - **Cross-bank rules**: a rule with bank key `*` applies to every monitored package, useful for shared
   formats such as "R$ 12,34" style amounts.
 - **Duplicate hints**: transactions that share an amount within a three-window radius are flagged

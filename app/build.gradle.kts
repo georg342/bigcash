@@ -19,14 +19,14 @@ android {
 
     defaultConfig {
         applicationId = "com.bigcash.app"
-        versionCode = 8
-        versionName = "1.0.8"
+        versionCode = 17
+        versionName = "1.0.17"
         vectorDrawables.useSupportLibrary = true
     }
 
     signingConfigs {
-        create("release") {
-            if (keystorePropertiesFile.exists()) {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -43,11 +43,20 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("CI") != null) {
+                // A debug signed APK cannot be installed over the released one, so CI must never ship it.
+                throw GradleException(
+                    "keystore.properties is missing. CI release builds must use the permanent BigCash key; " +
+                        "restore it from the ANDROID_KEYSTORE_BASE64 secret before building.",
+                )
             } else {
-                // Fallback so `assembleRelease` still produces an installable APK on a fresh clone.
-                signingConfigs.getByName("debug")
+                logger.warn(
+                    "keystore.properties not found: release APK signed with the debug key, installs only after " +
+                        "uninstalling the released app.",
+                )
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }

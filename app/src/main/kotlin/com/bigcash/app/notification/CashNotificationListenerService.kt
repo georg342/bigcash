@@ -44,6 +44,7 @@ class CashNotificationListenerService : NotificationListenerService() {
                 is IngestResult.Failed -> appNotifier.notifyParseFailure(result.raw.bankKey)
                 is IngestResult.Partial -> Unit
                 is IngestResult.Duplicate -> Unit
+                is IngestResult.Ignored -> Unit
                 is IngestResult.NotMonitored -> Unit
             }
         }

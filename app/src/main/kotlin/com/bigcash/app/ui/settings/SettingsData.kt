@@ -21,7 +21,7 @@ fun DataSection(
     onClearData: () -> Unit,
     onReplayOnboarding: () -> Unit,
 ) {
-    GlassSurface {
+    GlassSurface(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Data", style = MaterialTheme.typography.titleMedium)
         Text(
             text = "Exports land in the app cache and open the share sheet. Imports expect a BigCash JSON backup.",

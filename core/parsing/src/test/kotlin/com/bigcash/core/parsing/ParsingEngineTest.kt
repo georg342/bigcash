@@ -96,4 +96,24 @@ class ParsingEngineTest {
         assertEquals(3, outcome.traces.size)
         assertTrue(outcome.traces.none { it.matched })
     }
+
+    @Test
+    fun `global exclusion keyword ignores the notification`() {
+        val configured = ParsingEngine(TestFixtures.config.copy(excludeKeywords = listOf("saldo")))
+
+        assertEquals("saldo", configured.exclusion("Saldo disponível R$ 12,34"))
+        assertTrue(configured.isExcluded("SALDO em conta atualizado"))
+        assertNull(configured.exclusion("Compra no crédito de R$ 23,90 aprovada"))
+    }
+
+    @Test
+    fun `package exclusion keywords are added to the global list`() {
+        val configured = ParsingEngine(TestFixtures.config.copy(excludeKeywords = listOf("saldo")))
+        val text = "Compra no crédito de R$ 23,90 aprovada"
+
+        assertNull(configured.exclusion(text))
+        assertNull(configured.exclusion(text, listOf("fatura")))
+        assertEquals("Fatura", configured.exclusion("$text na fatura", listOf("Fatura")))
+        assertEquals("saldo", configured.exclusion("Saldo disponível", listOf("fatura")))
+    }
 }

@@ -74,16 +74,32 @@ class SettingsViewModel @Inject constructor(
         current.copy(parsing = transform(current.parsing))
     }
 
-    fun savePackage(pkg: MonitoredPackage) {
+    fun savePackage(pkg: MonitoredPackage, excludeKeywords: List<String>) {
         viewModelScope.launch {
             packageRepository.save(pkg)
+            updateSettings { current ->
+                current.copy(
+                    parsing = current.parsing.copy(
+                        packageExcludeKeywords = current.parsing.packageExcludeKeywords
+                            .withKeywords(pkg.packageName, excludeKeywords),
+                    ),
+                )
+            }
             message.value = "Package saved"
         }
     }
 
-    fun deletePackage(id: Long) {
+    fun deletePackage(pkg: MonitoredPackage) {
         viewModelScope.launch {
-            packageRepository.delete(id)
+            packageRepository.delete(pkg.id)
+            updateSettings { current ->
+                current.copy(
+                    parsing = current.parsing.copy(
+                        packageExcludeKeywords = current.parsing.packageExcludeKeywords
+                            .withKeywords(pkg.packageName, emptyList()),
+                    ),
+                )
+            }
             message.value = "Package removed"
         }
     }
@@ -128,5 +144,14 @@ class SettingsViewModel @Inject constructor(
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { settingsRepository.update(transform) }
+    }
+
+    /** Adds, replaces or drops the exclusion keywords stored for one package. */
+    private fun Map<String, List<String>>.withKeywords(
+        packageName: String,
+        keywords: List<String>,
+    ): Map<String, List<String>> {
+        val cleaned = keywords.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        return if (cleaned.isEmpty()) this - packageName else this + (packageName to cleaned)
     }
 }

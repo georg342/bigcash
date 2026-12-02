@@ -1,6 +1,6 @@
 package com.bigcash.app.ui.settings
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bigcash.app.ui.components.GlassKeywordField
 import com.bigcash.app.ui.components.GlassSurface
@@ -38,15 +37,15 @@ fun ParsingSection(
     var maxAmount by remember(config.maxAmountMinor) { mutableStateOf((config.maxAmountMinor / 100).toString()) }
     var incomeKeywords by remember(config.incomeKeywords) { mutableStateOf(config.incomeKeywords) }
     var expenseKeywords by remember(config.expenseKeywords) { mutableStateOf(config.expenseKeywords) }
+    var excludeKeywords by remember(config.excludeKeywords) { mutableStateOf(config.excludeKeywords) }
     var methodKeywords by remember(config.methodKeywords) { mutableStateOf(config.methodKeywords) }
 
-    GlassSurface {
+    GlassSurface(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Parsing engine", style = MaterialTheme.typography.titleMedium)
         Text(
             text = "The engine only uses these values and the rule table. Run Reprocess history after changes.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
         )
         GlassTextField(currencySymbols, { currencySymbols = it }, "Currency symbols (comma separated)")
         GlassTextField(decimal, { decimal = it.take(1) }, "Decimal separator")
@@ -66,10 +65,14 @@ fun ParsingSection(
             keywords = expenseKeywords,
             onKeywordsChange = { expenseKeywords = it },
         )
+        GlassKeywordField(
+            label = "Palavras ignoradas (global)",
+            keywords = excludeKeywords,
+            onKeywordsChange = { excludeKeywords = it },
+        )
         Text(
             text = "Method keywords",
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(top = 8.dp),
         )
         PaymentMethod.entries.filter { it != PaymentMethod.UNKNOWN }.forEach { method ->
             GlassKeywordField(
@@ -99,11 +102,11 @@ fun ParsingSection(
                         maxAmountMinor = (maxAmount.toLongOrNull() ?: 0L) * 100,
                         incomeKeywords = incomeKeywords,
                         expenseKeywords = expenseKeywords,
+                        excludeKeywords = excludeKeywords,
                         methodKeywords = methodKeywords,
                     )
                 }
             },
-            modifier = Modifier.padding(top = 10.dp),
         )
     }
 }

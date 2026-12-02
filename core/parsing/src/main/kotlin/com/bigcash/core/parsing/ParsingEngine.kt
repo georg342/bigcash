@@ -110,6 +110,22 @@ class ParsingEngine(
 
     fun amountFrom(text: String?): Long? = amountParser.parse(text)
 
+    /**
+     * Returns the keyword that excludes this text, or `null` when the notification must be parsed.
+     * Global [ParsingConfig.excludeKeywords] apply to every package, [extraKeywords] adds the
+     * keywords configured for one package.
+     */
+    fun exclusion(text: String, extraKeywords: List<String> = emptyList()): String? =
+        (config.excludeKeywords + extraKeywords)
+            .asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .firstOrNull { text.contains(it, ignoreCase = true) }
+
+    /** Shorthand for callers that only need a yes/no answer. */
+    fun isExcluded(text: String, extraKeywords: List<String> = emptyList()): Boolean =
+        exclusion(text, extraKeywords) != null
+
     private fun orderedRules(bankKey: String, rules: List<ParsingRule>): List<ParsingRule> = rules
         .asSequence()
         .filter { it.isActive }

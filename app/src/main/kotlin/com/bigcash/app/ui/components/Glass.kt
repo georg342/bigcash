@@ -3,6 +3,7 @@ package com.bigcash.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(AsfaltoDims.cardRadius),
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -60,6 +62,7 @@ fun GlassSurface(
             .border(1.dp, palette.hairline, shape)
             .then(clickModifier)
             .padding(contentPadding),
+        verticalArrangement = verticalArrangement,
         content = content,
     )
 }

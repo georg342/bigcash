@@ -59,6 +59,16 @@ data class ParsingConfig(
     val thousandsSeparator: Char = '.',
     val incomeKeywords: List<String> = emptyList(),
     val expenseKeywords: List<String> = emptyList(),
+    /**
+     * Keywords that make a notification be ignored before parsing, for every monitored package.
+     * Matching is case-insensitive and substring based, like the income/expense keywords.
+     */
+    val excludeKeywords: List<String> = emptyList(),
+    /**
+     * Per package exclusion keywords, keyed by the monitored package name
+     * (`com.nu.production`). They are added to [excludeKeywords] for that package only.
+     */
+    val packageExcludeKeywords: Map<String, List<String>> = emptyMap(),
     val methodKeywords: Map<String, List<String>> = emptyMap(),
     val fallbackAmountPattern: String = "",
     val defaultCurrency: String = "BRL",

@@ -25,6 +25,9 @@ import kotlinx.coroutines.withContext
 sealed interface IngestResult {
     data class NotMonitored(val packageName: String) : IngestResult
     data class Duplicate(val raw: RawNotification) : IngestResult
+
+    /** Dropped before parsing because the text matched an exclusion keyword. */
+    data class Ignored(val packageName: String, val keyword: String) : IngestResult
     data class Recorded(val raw: RawNotification, val transaction: Transaction) : IngestResult
     data class Partial(val raw: RawNotification, val outcome: ParseOutcome) : IngestResult
     data class Failed(val raw: RawNotification, val outcome: ParseOutcome) : IngestResult
@@ -65,6 +68,12 @@ class NotificationIngestRepository @Inject constructor(
             ?: return@withContext IngestResult.NotMonitored(packageName)
 
         val settings = settingsRepository.current()
+        val excludedBy = ParsingEngine(settings.parsing).exclusion(
+            text = composedText(title, text, bigText),
+            extraKeywords = settings.parsing.packageExcludeKeywords[monitored.packageName].orEmpty(),
+        )
+        if (excludedBy != null) return@withContext IngestResult.Ignored(packageName, excludedBy)
+
         val hash = hashOf(packageName, title, text, bigText)
         val window = settings.parsing.dedupeWindowMillis
         rawNotificationDao.findRecentByHash(hash, postedAt - window)?.let { existing ->
@@ -117,13 +126,17 @@ class NotificationIngestRepository @Inject constructor(
     ): ParseOutcome {
         val engine = ParsingEngine(settings.parsing)
         val rules = ruleRepository.activeRulesFor(bankKey)
-        val composed = listOfNotNull(title, text, bigText)
+        val composed = composedText(title, text, bigText)
+        return engine.parse(bankKey = bankKey, text = composed, rules = rules)
+    }
+
+    /** Title, text and big text glued into one string, duplicates removed. */
+    private fun composedText(title: String?, text: String?, bigText: String?): String =
+        listOfNotNull(title, text, bigText)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .distinct()
             .joinToString(separator = " ")
-        return engine.parse(bankKey = bankKey, text = composed, rules = rules)
-    }
 
     private suspend fun insertTransaction(
         raw: RawNotification,
@@ -189,18 +202,17 @@ class NotificationIngestRepository @Inject constructor(
     suspend fun reprocessAll(): ReprocessReport = withContext(dispatcher) {
         val settings = settingsRepository.current()
         val engine = ParsingEngine(settings.parsing)
+        val excludesByPackage = settings.parsing.packageExcludeKeywords
         val raws = rawNotificationDao.getAll()
         var succeeded = 0
         var partial = 0
         var failed = 0
 
         raws.forEach { entity ->
+            val text = composedText(entity.title, entity.text, entity.bigText)
+            if (engine.isExcluded(text, excludesByPackage[entity.packageName].orEmpty())) return@forEach
+
             val rules = ruleRepository.activeRulesFor(entity.bankKey)
-            val text = listOfNotNull(entity.title, entity.text, entity.bigText)
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .joinToString(separator = " ")
             val outcome = engine.parse(entity.bankKey, text, rules)
             rawNotificationDao.updateParseResult(entity.id, outcome.status.name, outcome.matchedRuleId)
 

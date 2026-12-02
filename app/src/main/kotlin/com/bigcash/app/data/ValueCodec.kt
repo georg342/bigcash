@@ -14,6 +14,8 @@ object SettingsKeys {
     const val THOUSANDS_SEPARATOR = "parsing_thousands_separator"
     const val INCOME_KEYWORDS = "parsing_income_keywords"
     const val EXPENSE_KEYWORDS = "parsing_expense_keywords"
+    const val EXCLUDE_KEYWORDS = "parsing_exclude_keywords"
+    const val PACKAGE_EXCLUDE_KEYWORDS = "parsing_package_exclude_keywords"
     const val METHOD_KEYWORDS = "parsing_method_keywords"
     const val FALLBACK_AMOUNT_PATTERN = "parsing_fallback_amount_pattern"
     const val DEFAULT_CURRENCY = "parsing_default_currency"

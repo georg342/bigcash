@@ -23,6 +23,11 @@ object SettingsCodec {
             ValueCodec.row(SettingsKeys.THOUSANDS_SEPARATOR, parsing.thousandsSeparator.toString()),
             ValueCodec.row(SettingsKeys.INCOME_KEYWORDS, ValueCodec.encodeList(parsing.incomeKeywords)),
             ValueCodec.row(SettingsKeys.EXPENSE_KEYWORDS, ValueCodec.encodeList(parsing.expenseKeywords)),
+            ValueCodec.row(SettingsKeys.EXCLUDE_KEYWORDS, ValueCodec.encodeList(parsing.excludeKeywords)),
+            ValueCodec.row(
+                SettingsKeys.PACKAGE_EXCLUDE_KEYWORDS,
+                ValueCodec.encodeMap(parsing.packageExcludeKeywords),
+            ),
             ValueCodec.row(SettingsKeys.METHOD_KEYWORDS, ValueCodec.encodeMap(parsing.methodKeywords)),
             ValueCodec.row(SettingsKeys.FALLBACK_AMOUNT_PATTERN, parsing.fallbackAmountPattern),
             ValueCodec.row(SettingsKeys.DEFAULT_CURRENCY, parsing.defaultCurrency),
@@ -61,6 +66,10 @@ object SettingsCodec {
                     ?: parsing.incomeKeywords,
                 expenseKeywords = map[SettingsKeys.EXPENSE_KEYWORDS]?.let(ValueCodec::decodeList)
                     ?: parsing.expenseKeywords,
+                excludeKeywords = map[SettingsKeys.EXCLUDE_KEYWORDS]?.let(ValueCodec::decodeList)
+                    ?: parsing.excludeKeywords,
+                packageExcludeKeywords = map[SettingsKeys.PACKAGE_EXCLUDE_KEYWORDS]
+                    ?.let(ValueCodec::decodeMap) ?: parsing.packageExcludeKeywords,
                 methodKeywords = map[SettingsKeys.METHOD_KEYWORDS]?.let(ValueCodec::decodeMap)
                     ?: parsing.methodKeywords,
                 fallbackAmountPattern = map[SettingsKeys.FALLBACK_AMOUNT_PATTERN]

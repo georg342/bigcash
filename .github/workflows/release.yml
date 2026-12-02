@@ -32,6 +32,30 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # Same keystore on every run, so a new APK installs over the previous one without uninstalling.
+      # Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is missing. In-app updates need a stable signing key."
+            exit 1
+          fi
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/bigcash-release.jks
+          {
+            echo "storeFile=keystore/bigcash-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          keytool -list -keystore keystore/bigcash-release.jks -storepass "$KEYSTORE_PASSWORD" | grep -E "bigcash|SHA-256"
+
       - name: Run unit tests
         run: |
           set +e
@@ -60,8 +84,9 @@ jobs:
           name: BigCash ${{ github.ref_name }}
           body: |
             ## BigCash ${{ github.ref_name }} Release
-            - Automated GitHub Actions build and release pipeline.
-            - UI/UX layout refinements, R8 ProGuard hardening, and build stability fixes.
+            - Signed with the permanent BigCash release key, so this APK installs over the previous version.
+            - Exclude keywords (global and per monitored app) to drop unwanted notifications.
+            - Roomier settings screen and keyword editor.
           draft: false
           prerelease: false
         env:

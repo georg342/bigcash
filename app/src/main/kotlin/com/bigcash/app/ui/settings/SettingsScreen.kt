@@ -74,7 +74,7 @@ fun SettingsScreen(
                 top = 16.dp,
                 bottom = contentPadding.calculateBottomPadding() + 96.dp,
             ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Ajustes", style = MaterialTheme.typography.titleLarge, color = palette.ink)
         Text(
@@ -87,10 +87,9 @@ fun SettingsScreen(
             onClick = { context.startActivity(NotificationAccess.settingsIntent()) },
         )
 
-        GlassSurface {
+        GlassSurface(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Aparência", style = MaterialTheme.typography.titleMedium)
             Row(
-                modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ThemeMode.entries.forEach { mode ->
@@ -107,10 +106,9 @@ fun SettingsScreen(
             }
         }
 
-        GlassSurface {
+        GlassSurface(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Trilho do checkpoint", style = MaterialTheme.typography.titleMedium)
             Row(
-                modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RailSide.entries.forEach { side ->
@@ -127,19 +125,17 @@ fun SettingsScreen(
             )
         }
 
-        GlassSurface {
+        GlassSurface(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Notificações do app", style = MaterialTheme.typography.titleMedium)
             GlassTag(
                 text = if (settings.notificationsEnabled) "Avisos ligados" else "Avisos desligados",
                 selected = settings.notificationsEnabled,
                 onClick = { viewModel.setNotificationsEnabled(!settings.notificationsEnabled) },
-                modifier = Modifier.padding(top = 8.dp),
             )
             GlassTextField(
                 value = successTemplate,
                 onValueChange = { successTemplate = it },
                 label = "Template de sucesso",
-                modifier = Modifier.padding(top = 10.dp),
             )
             GlassAction(
                 text = "Salvar template de sucesso",
@@ -149,7 +145,6 @@ fun SettingsScreen(
                 value = failureTemplate,
                 onValueChange = { failureTemplate = it },
                 label = "Template de falha",
-                modifier = Modifier.padding(top = 10.dp),
             )
             GlassAction(
                 text = "Salvar template de falha",
@@ -159,6 +154,7 @@ fun SettingsScreen(
 
         PackageSection(
             packages = state.packages,
+            packageExcludeKeywords = settings.parsing.packageExcludeKeywords,
             onSave = viewModel::savePackage,
             onDelete = viewModel::deletePackage,
         )

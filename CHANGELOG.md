@@ -3,6 +3,21 @@
 All notable changes to BigCash are documented here. The format follows Keep a Changelog and the project
 uses Semantic Versioning.
 
+## [1.0.17] - 2026-12-02
+
+### Added
+
+- Exclude keywords: notifications containing any configured word are dropped before parsing. The list is
+  global in `Parsing engine` and can be extended per monitored package in `Edit package`.
+- The package row shows the keywords it ignores, and deleting a package removes its keyword list.
+
+### Fixed
+
+- Settings cards breathe: `GlassSurface` accepts a vertical arrangement and every settings section now
+  spaces its fields instead of stacking them edge to edge.
+- Release APKs are signed with a permanent keystore restored from repository secrets, so a new build
+  installs over the previous version; CI fails instead of shipping a debug signed APK.
+
 ## [1.0.8] - 2026-11-29
 
 ### Fixed
